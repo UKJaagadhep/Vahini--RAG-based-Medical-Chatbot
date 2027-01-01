@@ -2,8 +2,6 @@
 
 Vahini is a retrieval-augmented generation (RAG) medical chatbot that answers questions using a local collection of medical content. It combines PDF document loading, text chunking, sentence-transformer embeddings, Pinecone vector search, LangChain, Meta Llama 2, and a Flask web interface.
 
-> **Medical disclaimer:** This project is for educational and demonstration purposes only. It is not a medical device and must not be used for diagnosis, treatment decisions, or emergency care. Always consult a qualified healthcare professional for medical advice.
-
 ## Features
 
 - Loads PDF documents from the `data/` directory
