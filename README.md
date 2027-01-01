@@ -1,91 +1,119 @@
 # Vahini - RAG-based Medical Chatbot
 
-Vahini is a retrieval-augmented generation (RAG) medical chatbot that answers questions using a local collection of medical content. It combines PDF document loading, text chunking, sentence-transformer embeddings, Pinecone vector search, LangChain, Meta Llama 2, and a Flask web interface.
+Vahini is an educational medical question-answering chatbot built with a retrieval-augmented generation (RAG) pipeline. It combines PDF document retrieval, Pinecone vector search, LangChain, and Meta Llama 2 in a Flask web interface.
 
-## Features
+> **Educational use only:** Vahini is not a medical device and should not be used for diagnosis, treatment decisions, or emergency care.
 
-- Loads PDF documents from the `data/` directory
-- Splits documents into retrievable text chunks
-- Generates vector embeddings with `sentence-transformers/all-MiniLM-L6-v2`
-- Stores and retrieves embeddings from a Pinecone serverless index
-- Uses LangChain `RetrievalQA` with the retrieved context
-- Generates answers locally with a quantized Llama 2 Chat GGML model
-- Provides a responsive Flask and Bootstrap chat interface
+## Technology
 
-## How It Works
+![Python](https://img.shields.io/badge/Python-3.8-blue)
+![LangChain](https://img.shields.io/badge/LangChain-RAG-green)
+![Llama 2](https://img.shields.io/badge/Meta-Llama%202-purple)
+![Pinecone](https://img.shields.io/badge/Pinecone-Vector%20DB-orange)
+![Flask](https://img.shields.io/badge/Flask-Web%20App-lightgrey)
+
+## Overview
+
+The chatbot answers questions from the content in `data/Medical_book.pdf` instead of relying only on the language model's pretrained knowledge.
 
 ```text
-Medical PDF
-    |
-    v
-PyPDFLoader
-    |
-    v
+PDF document
+     │
+     ▼
 Recursive text splitting
-    |
-    v
-MiniLM embeddings
-    |
-    v
+     │
+     ▼
+MiniLM sentence embeddings
+     │
+     ▼
 Pinecone vector index
-    |
-    v
-Similarity search for the user's question
-    |
-    v
-LangChain RetrievalQA prompt
-    |
-    v
-Local Llama 2 model
-    |
-    v
-Flask chat response
+     │
+     ▼
+Semantic document retrieval
+     │
+     ▼
+LangChain RetrievalQA
+     │
+     ▼
+Quantized Llama 2 response
 ```
 
-1. `store_index.py` loads the PDF in `data/`.
-2. `src/helper.py` splits the document into 500-character chunks with 20-character overlap.
-3. Each chunk is converted into a 384-dimensional embedding.
-4. The embeddings are stored in the Pinecone index `medical-bot`.
-5. `app.py` retrieves the two most relevant chunks for each question.
-6. A prompt combines those chunks with the question and sends it to Llama 2.
-7. The answer is rendered in the browser through the Flask chat endpoint.
+## Key Features
+
+- Extracts text from medical PDF documents
+- Splits source material into overlapping 500-character chunks
+- Generates 384-dimensional embeddings with `all-MiniLM-L6-v2`
+- Stores and retrieves vectors through Pinecone
+- Returns answers grounded in the retrieved context
+- Runs a quantized Llama 2 7B Chat model locally
+- Provides a Bootstrap-based chat interface through Flask
 
 ## Project Structure
 
 ```text
 .
-├── app.py                       # Flask application and RetrievalQA chain
-├── store_index.py               # Builds the Pinecone vector index
+├── app.py                       # Flask routes and RAG chain
+├── store_index.py               # Pinecone index creation and ingestion
 ├── data/
-│   └── Medical_book.pdf         # Source document used for retrieval
+│   └── Medical_book.pdf         # Medical source document
 ├── src/
-│   ├── helper.py                # PDF loading, splitting, and embeddings
-│   └── prompt.py                # RAG answer prompt
+│   ├── helper.py                # PDF loading, chunking, and embeddings
+│   └── prompt.py                # Retrieval-augmented prompt
 ├── templates/
-│   └── chat.html                # Browser chat interface
+│   └── chat.html                # Chat UI
 ├── static/
-│   └── style.css                # Chat interface styles
+│   └── style.css                # Chat UI styles
 ├── colab_notebooks/
-│   ├── TRIAL.ipynb              # Development and indexing experiment
-│   └── trials.ipynb             # Prompting and retrieval trials
-├── requirements.txt             # Python dependencies
-├── setup.py                     # Local package setup
-├── intructions.txt              # Original setup instructions
+│   ├── TRIAL.ipynb              # Complete end-to-end development experiment
+│   └── trials.ipynb             # Retrieval and troubleshooting experiments
+├── requirements.txt
+├── setup.py
+├── intructions.txt
 └── model_download_instruction.txt
 ```
+
+## Notebook Explorations
+
+The Colab notebooks document the project's experimentation and development process:
+
+### `TRIAL.ipynb`
+
+This is the main end-to-end notebook. It demonstrates the complete RAG workflow, including:
+
+- Downloading the Llama 2 7B Chat GGML model
+- Installing and importing Llama CPP dependencies
+- Loading and splitting PDF content
+- Creating Sentence Transformer embeddings
+- Creating a Pinecone serverless index
+- Storing document vectors under the `medical` namespace
+- Running similarity queries
+- Configuring a `RetrievalQA` LangChain pipeline
+- Generating answers with the local Llama 2 model
+
+### `trials.ipynb`
+
+This notebook is a smaller development and debugging experiment. It covers:
+
+- Loading PDF documents with `PyPDFLoader`
+- Testing 500-character text chunks with 20-character overlap
+- Generating embeddings with `all-MiniLM-L6-v2`
+- Creating and querying a Pinecone index
+- Loading an existing index
+- Connecting retrieved documents to `RetrievalQA`
+- Capturing output and runtime behavior while testing the chatbot chain
 
 ## Requirements
 
 - Python 3.8
-- Conda or another Python virtual-environment manager
+- Conda or another Python virtual environment
 - A Pinecone account and API key
-- A Llama 2 GGML model in GGUF/GGML binary format
-- Internet access for package installation, model downloading, and embedding/Pinecone use
-- Enough memory and storage to run the local model
+- A compatible quantized Llama 2 GGML model
+- Internet access for dependencies, embeddings, and Pinecone
+- Sufficient disk space and memory for the model
 
-## Installation
+## Setup
 
-### 1. Create a virtual environment
+### 1. Create the environment
 
 ```bash
 conda create -n mchatbot python=3.8 -y
@@ -98,125 +126,73 @@ conda activate mchatbot
 pip install -r requirements.txt
 ```
 
-The dependency list includes LangChain, Pinecone, Flask, PyPDF, Sentence Transformers, CTransformers, and local package support.
-
 ### 3. Configure Pinecone
 
-Create a `.env` file in the repository root:
+Create a `.env` file in the project root:
 
 ```dotenv
 PINECONE_API_KEY=your_pinecone_api_key
 PINECONE_API_ENV=your_pinecone_environment
 ```
 
-The current implementation reads `PINECONE_API_KEY`. `PINECONE_API_ENV` is not currently used directly by the application.
+The application currently reads `PINECONE_API_KEY`.
 
-### 4. Download the Llama 2 model
+### 4. Add the Llama 2 model
 
-The application expects this file:
+Download a quantized Llama 2 7B Chat model that supports the configured `llama` model type and place it at:
 
 ```text
 model/llama-2-7b-chat.ggmlv3.q4_0.bin
 ```
 
-Download the quantized Llama 2 7B Chat GGML model from TheBloke's Hugging Face model repository, then create a `model/` directory and place the binary inside it.
-
-Only use a model whose license and usage terms permit your intended use.
+The model binary is not included in this repository.
 
 ## Build the Vector Index
-
-Run the indexing script once, or again whenever `data/` changes:
 
 ```bash
 python store_index.py
 ```
 
-This script:
+This script loads PDFs from `data/`, creates text chunks, generates embeddings, and stores them in the Pinecone `medical-bot` index.
 
-- Loads `*.pdf` files from `data/`
-- Creates or reuses the `medical-bot` serverless index
-- Uses cosine similarity
-- Creates embeddings with 384 dimensions
-- Writes documents to the `medical` namespace
+The current configuration uses:
 
-The index is created in AWS `us-east-1` in the current code.
+| Setting | Value |
+|---|---|
+| Index name | `medical-bot` |
+| Namespace | `medical` |
+| Embedding model | `all-MiniLM-L6-v2` |
+| Vector dimensions | `384` |
+| Similarity metric | Cosine |
+| Chunk size | `500` |
+| Chunk overlap | `20` |
 
-## Run the Chatbot
-
-Start the Flask server:
+## Run the Application
 
 ```bash
 python app.py
 ```
 
-Open:
+Open `http://localhost:8080` in a browser.
 
-```text
-http://localhost:8080
-```
+## How the RAG Chain Works
 
-The server listens on `0.0.0.0:8080`.
+1. The PDF is loaded and split into overlapping text chunks.
+2. The chunks are converted into dense vectors by a Sentence Transformer model.
+3. Pinecone stores and indexes those vectors.
+4. The user's question is embedded and matched against the index.
+5. The strongest matching chunks are selected.
+6. LangChain combines the retrieved context and question in a prompt.
+7. The Llama 2 model generates a response using that context.
 
 ## Configuration
 
-The main configurable values are located in `app.py` and `store_index.py`:
+The main runtime settings are defined in `app.py`:
 
-| Setting | Current value | Purpose |
-|---|---|---|
-| Pinecone index | `medical-bot` | Stores document vectors |
-| Namespace | `medical` | Separates this project's vectors |
-| Embedding model | `all-MiniLM-L6-v2` | Converts text to vectors |
-| Chunk size | `500` | Maximum text chunk size |
-| Chunk overlap | `20` | Text overlap between chunks |
-| Retrieval count | `2` | Chunks supplied to Llama 2 |
-| Maximum new tokens | `512` | Generation length limit |
-| Temperature | `0.8` | Answer randomness |
-| Llama model | `llama-2-7b-chat.ggmlv3.q4_0.bin` | Local GGML model |
-
-## Example Questions
-
-```text
-What are the common symptoms described in the document?
-Summarize the information about hypertension.
-What does the source say about diabetes management?
-```
-
-Answers are constrained by a prompt that instructs the model to say "I don't know" instead of inventing an answer when the context is insufficient.
-
-## Troubleshooting
-
-### The model file is missing
-
-Create `model/` and place `llama-2-7b-chat.ggmlv3.q4_0.bin` in it. The repository does not include the model binary because of its size and licensing requirements.
-
-### Pinecone index errors
-
-Verify that:
-
-- `PINECONE_API_KEY` is set in `.env`
-- Your account permits serverless index creation in AWS `us-east-1`
-- An index named `medical-bot` uses 384 dimensions and cosine similarity
-
-### Import errors with LangChain or Pinecone
-
-The code uses older LangChain package paths alongside newer Pinecone packages. Install the versions listed in `requirements.txt` in a fresh Python 3.8 environment. Dependency versions may require updating if package APIs have changed.
-
-### The chatbot starts but answers incorrectly
-
-- Confirm that `store_index.py` completed successfully
-- Verify that `Medical_book.pdf` contains extractable text
-- Try indexing again after adding or replacing PDFs
-- Check that application retrieval and indexing use the same namespace
-
-## Known Implementation Notes
-
-- The indexing script stores vectors in the `medical` namespace, but `app.py` opens the index without explicitly selecting that namespace.
-- The application does not expose source PDF pages or document names in the returned chat message.
-- The Flask UI uses external Bootstrap, Font Awesome, jQuery, and image assets.
-- Flask debug mode is enabled in `app.py`; disable it for production use.
-- Chat input should be escaped before being inserted into HTML to prevent XSS.
-- The service should not be deployed as a public medical assistant without authentication, rate limiting, monitoring, secure secret management, and a production WSGI server.
-
-## Security and Privacy
-
-Do not commit API keys or model credentials. Keep `.env` out of version control. Medical questions may contain sensitive personal data, so use appropriate data handling, logging, retention, and access controls before using the application with real users.
+| Setting | Current value |
+|---|---|
+| Retrieved documents | `2` |
+| Maximum new tokens | `512` |
+| Temperature | `0.8` |
+| Chain type | `stuff` |
+| Model type | `llama` |
